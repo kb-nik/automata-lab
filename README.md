@@ -59,3 +59,25 @@ Python 3.10+, без сторонних библиотек.
 python3 modules/determinization/main.py < enfa.json
 python3 modules/equivalence/main.py < equivalence.json
 ```
+
+## Общий запуск
+
+`run.py` принимает регулярное выражение в JSON, запускает оба пути построения
+автоматов и выдаёт четыре автомата вместе с результатом сравнения двух ДКА.
+
+Скопируйте `commands.example.json` в `commands.json` и укажите в поле `thompson`
+путь к собранному CLI Томпсона. В Windows укажите путь к `.exe`. Относительные
+пути считаются от корня проекта. Значение `{python}` в начале команды означает
+интерпретатор, которым запущен `run.py`.
+
+Ubuntu:
+
+```bash
+printf '%s\n' '{"version":1,"regex":"(0+1)*0a(ba)*"}' | python3 run.py
+```
+
+Windows PowerShell:
+
+```powershell
+'{"version":1,"regex":"(0+1)*0a(ba)*"}' | py -3 run.py
+```

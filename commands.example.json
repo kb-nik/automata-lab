@@ -1,0 +1,6 @@
+{
+  "thompson": ["./build/thompson/thompson"],
+  "determinization": ["{python}", "modules/determinization/main.py"],
+  "brzozowski": ["{python}", "-m", "modules.brzozowski.main"],
+  "equivalence": ["{python}", "modules/equivalence/main.py"]
+}
