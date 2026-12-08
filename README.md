@@ -34,3 +34,28 @@ python3 -m unittest discover -s tests -p test_regex_parser.py
 ```powershell
 py -3 -m unittest discover -s tests -p test_regex_parser.py
 ```
+
+## Детерминизация и проверка эквивалентности
+
+Python 3.10+, без сторонних библиотек.
+
+- `modules/determinization/main.py` — удаление ε-переходов через ε-замыкания и построение полного ДКА методом подмножеств.
+- `modules/equivalence/main.py` — проверка эквивалентности двух полных ДКА методом BFS по парам состояний. При неэквивалентности возвращается кратчайшее различающее слово.
+
+### Формат данных
+
+Вход и выход — JSON через stdin/stdout, версия контракта — 1. ε-переход обозначается `null` в поле `symbol`.
+
+| Модуль | Вход | Выход |
+| --- | --- | --- |
+| determinization | `version`, `enfa` | `nfa`, `dfa` |
+| equivalence | `version`, `left`, `right` | `equivalent`, `counterexample` |
+
+Для проверки эквивалентности алфавиты должны совпадать. Контрпример `null` означает эквивалентность, `""` — различие на пустом слове. Предполагаются корректные входные автоматы.
+
+### Запуск из корня проекта
+
+```
+python3 modules/determinization/main.py < enfa.json
+python3 modules/equivalence/main.py < equivalence.json
+```
