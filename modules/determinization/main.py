@@ -55,8 +55,46 @@ def remove_epsilon(automaton, transit): #Удаление ε-переходов
         "transitions": transitions_list
     }
             
-def determinize(): #Детерминизация методом подмножеств
-    pass
+def determinize(automaton,transit): #Детерминизация методом подмножеств
+    start = automaton["start"]
+    final = set(automaton["finals"])
+    alp = automaton["alphabet"]
+    new_start = frozenset([start])
+    new_transit = {}
+    new_final = set()
+    visited = {new_start}
+    queue = deque([new_start])
+    while queue:
+        cur_st = queue.popleft()
+        for a in alp:
+            new_state = set()
+            for st in cur_st:
+                new_state.update(transit.get((st,a), set()))
+            new_state = frozenset(new_state)
+            if new_state not in visited:
+                visited.add(new_state)
+                queue.append(new_state)
+            new_transit[(cur_st, a)] = new_state
+    for st in visited:
+        if st & final:
+            new_final.add(st)
+    names = {st: f"d{i}" for i,st in enumerate(visited)}
+    transitions_list = []
+    for (st, a), target in new_transit.items():
+        transitions_list.append({
+            "from": names[st],
+            "symbol": a,
+            "to": names[target]
+        })
+    return{
+        "kind": "dfa",
+        "alphabet": alp,
+        "states": list(names.values()),
+        "start": names[new_start],
+        "finals": sorted(names[st] for st in new_final),
+        "transitions": transitions_list
+    }
+
 def main():
     data = json.load(sys.stdin)
     automaton = data["enfa"]
@@ -64,8 +102,13 @@ def main():
     transit = build_transitions(automaton)
     nfa = remove_epsilon(automaton, transit)
 
-    print(json.dumps(nfa, indent=4))
-
+    nfa_transit = build_transitions(nfa)
+    dfa = determinize(nfa, nfa_transit)
+    
+    print(json.dumps({
+        "nfa": nfa,
+        "dfa": dfa
+    }, indent=4))
 
 if __name__ == "__main__":
     main()
