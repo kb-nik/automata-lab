@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "alphabet": [ "a" ],
+  "ast": {
+    "op": "star",
+    "expr": {
+      "op": "literal",
+      "value": "a"
+    }
+  }
+}

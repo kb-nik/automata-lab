@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "alphabet": [ "a", "b" ],
+  "ast": {
+    "op": "union",
+    "left": {
+      "op": "literal",
+      "value": "a"
+    },
+    "right": {
+      "op": "literal",
+      "value": "b"
+    }
+  }
+}
