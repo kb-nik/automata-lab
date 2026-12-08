@@ -65,10 +65,23 @@ python3 modules/equivalence/main.py < equivalence.json
 `run.py` принимает регулярное выражение в JSON, запускает оба пути построения
 автоматов и выдаёт четыре автомата вместе с результатом сравнения двух ДКА.
 
-Скопируйте `commands.example.json` в `commands.json` и укажите в поле `thompson`
-путь к собранному CLI Томпсона. В Windows укажите путь к `.exe`. Относительные
-пути считаются от корня проекта. Значение `{python}` в начале команды означает
-интерпретатор, которым запущен `run.py`.
+Для CLI нужны Python 3.10+, CMake 3.19+, компилятор C++17 и Qt Core 6.5+.
+Из корня проекта соберите модуль Томпсона:
+
+```bash
+cmake -S tools/thompson-cli -B build/thompson
+cmake --build build/thompson --config Release
+```
+
+Если CMake не находит Qt, добавьте к первой команде
+`-DCMAKE_PREFIX_PATH=<путь к Qt для выбранного компилятора>`.
+
+В Ubuntu `run.py` по умолчанию ищет `build/thompson/thompson`. В Windows
+скопируйте `commands.example.json` в `commands.json` и укажите в поле `thompson`
+путь к `.exe`. Например, при сборке в Visual Studio это
+`./build/thompson/Release/thompson.exe`. Относительные пути считаются от корня
+проекта. Значение `{python}` в начале команды означает интерпретатор, которым
+запущен `run.py`.
 
 Ubuntu:
 
