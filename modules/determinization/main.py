@@ -96,19 +96,32 @@ def determinize(automaton,transit): #Детерминизация методом
     }
 
 def main():
-    data = json.load(sys.stdin)
-    automaton = data["enfa"]
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
 
-    transit = build_transitions(automaton)
-    nfa = remove_epsilon(automaton, transit)
+    try:
+        data = json.load(sys.stdin)
 
-    nfa_transit = build_transitions(nfa)
-    dfa = determinize(nfa, nfa_transit)
-    
-    print(json.dumps({
-        "nfa": nfa,
-        "dfa": dfa
-    }, indent=4))
+        if data["version"] != 1:
+            raise ValueError("Unsupported version")
+
+        automaton = data["enfa"]
+
+        transit = build_transitions(automaton)
+        nfa = remove_epsilon(automaton, transit)
+
+        nfa_transit = build_transitions(nfa)
+        dfa = determinize(nfa, nfa_transit)
+
+        print(json.dumps({
+            "nfa": nfa,
+            "dfa": dfa
+        }, indent=4))
+
+    except (ValueError, KeyError, TypeError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
