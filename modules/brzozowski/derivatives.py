@@ -1,5 +1,6 @@
 """Операции над AST для построения ДКА по производным."""
 
+import json
 from collections.abc import Mapping
 
 
@@ -55,5 +56,47 @@ def derivative(ast: dict, symbol: str) -> dict:
             return from_left
         case {"op": "star", "expr": body}:
             return _concat(derivative(body, symbol), ast)
+        case _:
+            raise ValueError(f"Некорректный узел AST: {ast!r}")
+
+
+def _normalize_union(left: dict, right: dict) -> dict:
+    parts = {}
+    pending = [left, right]
+    while pending:
+        part = pending.pop()
+        match part:
+            case {"op": "union", "left": left_part, "right": right_part}:
+                pending.extend([left_part, right_part])
+            case {"op": "empty"}:
+                continue
+            case _:
+                # Один и тот же AST даёт одинаковую строку для сортировки.
+                key = json.dumps(part, sort_keys=True)
+                parts[key] = part
+
+    ordered_parts = iter(parts[key] for key in sorted(parts))
+    result = next(ordered_parts, {"op": "empty"})
+    for part in ordered_parts:
+        result = {"op": "union", "left": result, "right": part}
+    return result
+
+
+def normalize(ast: dict) -> dict:
+    """Упростить AST и привести объединения к единому виду."""
+    match ast:
+        case {"op": "empty" | "epsilon" | "literal"}:
+            return ast
+        case {"op": "union", "left": left, "right": right}:
+            return _normalize_union(normalize(left), normalize(right))
+        case {"op": "concat", "left": left, "right": right}:
+            return _concat(normalize(left), normalize(right))
+        case {"op": "star", "expr": body}:
+            body = normalize(body)
+            if body["op"] in {"empty", "epsilon"}:
+                return {"op": "epsilon"}
+            if body["op"] == "star":
+                return body
+            return {"op": "star", "expr": body}
         case _:
             raise ValueError(f"Некорректный узел AST: {ast!r}")
