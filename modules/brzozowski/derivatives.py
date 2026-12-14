@@ -1,10 +1,7 @@
-"""Операции над AST для построения ДКА по производным."""
-
 import json
-from collections.abc import Mapping
 
 
-def nullable(ast: Mapping[str, object]) -> bool:
+def nullable(ast: dict) -> bool:
     """Проверить, принадлежит ли пустое слово языку выражения."""
     match ast:
         case {"op": "epsilon" | "star"}:
@@ -38,7 +35,7 @@ def _concat(left: dict, right: dict) -> dict:
 
 
 def derivative(ast: dict, symbol: str) -> dict:
-    """Вернуть выражение для слов, оставшихся после чтения символа."""
+    """Какие продолжения слова допустимы после чтения symbol?"""
     match ast:
         case {"op": "empty" | "epsilon"}:
             return {"op": "empty"}
@@ -60,30 +57,30 @@ def derivative(ast: dict, symbol: str) -> dict:
             raise ValueError(f"Некорректный узел AST: {ast!r}")
 
 
+def expression_key(ast: dict) -> str:
+    """Одинаковые деревья дают одинаковую строку независимо от порядка полей."""
+    return json.dumps(ast, sort_keys=True)
+
+
 def _normalize_union(left: dict, right: dict) -> dict:
+    # Повторы убираем по ключу: b + (a + b) превращается в a + b.
     parts = {}
     pending = [left, right]
     while pending:
         part = pending.pop()
-        match part:
-            case {"op": "union", "left": left_part, "right": right_part}:
-                pending.extend([left_part, right_part])
-            case {"op": "empty"}:
-                continue
-            case _:
-                # Один и тот же AST даёт одинаковую строку для сортировки.
-                key = json.dumps(part, sort_keys=True)
-                parts[key] = part
+        if part["op"] == "union":
+            pending.append(part["left"])
+            pending.append(part["right"])
+        else:
+            parts[expression_key(part)] = part
 
-    ordered_parts = iter(parts[key] for key in sorted(parts))
-    result = next(ordered_parts, {"op": "empty"})
-    for part in ordered_parts:
-        result = {"op": "union", "left": result, "right": part}
+    result = {"op": "empty"}
+    for key in sorted(parts):
+        result = _union(result, parts[key])
     return result
 
 
 def normalize(ast: dict) -> dict:
-    """Упростить AST и привести объединения к единому виду."""
     match ast:
         case {"op": "empty" | "epsilon" | "literal"}:
             return ast

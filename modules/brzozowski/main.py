@@ -1,18 +1,15 @@
-"""Построение ДКА по производным Бжозовского и запуск через JSON."""
-
 import json
 import sys
 from collections import deque
 from string import ascii_letters, digits
 
-from .derivatives import derivative, normalize, nullable
+from .derivatives import derivative, expression_key, normalize, nullable
 
 
 def build_dfa(ast: dict, alphabet: list[str]) -> dict:
-    """Обойти достижимые производные и собрать переходы ДКА."""
     start = "q0"
     start_expression = normalize(ast)
-    states_by_expression = {json.dumps(start_expression, sort_keys=True): start}
+    state_names = {expression_key(start_expression): start}
     pending = deque([(start, start_expression)])
     finals = []
     transitions = []
@@ -24,22 +21,22 @@ def build_dfa(ast: dict, alphabet: list[str]) -> dict:
 
         for symbol in alphabet:
             next_expression = normalize(derivative(expression, symbol))
-            key = json.dumps(next_expression, sort_keys=True)
-            if key not in states_by_expression:
-                name = f"q{len(states_by_expression)}"
-                states_by_expression[key] = name
+            key = expression_key(next_expression)
+            if key not in state_names:
+                name = f"q{len(state_names)}"
+                state_names[key] = name
                 pending.append((name, next_expression))
 
             transitions.append({
                 "from": state,
                 "symbol": symbol,
-                "to": states_by_expression[key],
+                "to": state_names[key],
             })
 
     return {
         "kind": "dfa",
         "alphabet": alphabet,
-        "states": list(states_by_expression.values()),
+        "states": list(state_names.values()),
         "start": start,
         "finals": finals,
         "transitions": transitions,
@@ -59,10 +56,11 @@ def main() -> int:
         if not isinstance(ast, dict):
             raise ValueError("Поле ast должно быть объектом")
         symbols = frozenset(ascii_letters + digits)
-        if not isinstance(alphabet, list) or any(
-            not isinstance(symbol, str) or symbol not in symbols for symbol in alphabet
-        ):
-            raise ValueError("Алфавит должен быть списком ASCII-букв и цифр")
+        if not isinstance(alphabet, list):
+            raise ValueError("Алфавит должен быть списком")
+        for symbol in alphabet:
+            if not isinstance(symbol, str) or symbol not in symbols:
+                raise ValueError("В алфавите допустимы только ASCII-буквы и цифры")
         if len(set(alphabet)) != len(alphabet):
             raise ValueError("Алфавит содержит повторяющиеся символы")
         dfa = build_dfa(ast, alphabet)

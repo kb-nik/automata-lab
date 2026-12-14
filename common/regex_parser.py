@@ -1,5 +1,3 @@
-"""Парсер регулярных выражений для JSON-контракта Automata Lab."""
-
 from string import ascii_letters, digits
 from typing import TypedDict
 
@@ -15,8 +13,6 @@ class RegexPayload(TypedDict):
 
 
 class RegexSyntaxError(ValueError):
-    """Ошибка синтаксиса с позицией в исходном выражении."""
-
     def __init__(self, message: str, position: int) -> None:
         self.position = position
         super().__init__(f"{message} (позиция {position})")
@@ -85,7 +81,7 @@ class _Parser:
 
 
 def parse_regex(expression: str) -> RegexPayload:
-    """Вернуть AST и отсортированный алфавит для модулей построения автоматов."""
+    """Алфавит собираем до упрощения, чтобы не потерять символы в выражениях вроде ∅a."""
     parser = _Parser(expression)
     ast = parser.parse_union()
     if parser.symbol:
